@@ -1,4 +1,4 @@
-// Dữ liệu mẫu cho Chợ Đồ Cũ. Ưu tiên ảnh thật seed-X-Y.jpg trong server/uploads, nếu thiếu thì sinh ảnh SVG (không cần internet).
+// Dữ liệu mẫu cho Chợ Đồ Cũ. Ảnh được sinh ra dạng SVG (không cần internet).
 const fs = require('fs'), path = require('path');
 
 // [emoji, màu nền 1, màu nền 2] theo danh mục
@@ -80,7 +80,7 @@ const P = [
   ['Áo dài lụa tơ tằm màu xanh ngọc, size S', 'Thời trang', 480000, 1100000, 'Như mới', 95, 'Đà Nẵng', 'Mặc đúng 1 lần dịp Tết, giặt khô sạch sẽ. Vải mát, đường may tỉ mỉ.', 'pending', false, 1]
 ];
 
-// Ghi ảnh SVG vào thư mục uploads và trả về danh sách sản phẩm sẵn sàng insert
+// Dùng ảnh thật .jpg trong uploads; nếu thiếu ảnh nào thì tự sinh SVG thay thế
 exports.buildProducts = (host, uploadDir, sellerId) => {
   fs.mkdirSync(uploadDir, { recursive: true });
   const now = Date.now();
@@ -89,7 +89,6 @@ exports.buildProducts = (host, uploadDir, sellerId) => {
     for (let k = 0; k < nimg; k++) {
       const base = `seed-${i + 1}-${k + 1}`;
       let name = `${base}.jpg`;
-      // Có ảnh thật (.jpg) trong uploads thì dùng, chưa có thì tự sinh SVG
       if (!fs.existsSync(path.join(uploadDir, name))) {
         name = `${base}.svg`;
         fs.writeFileSync(path.join(uploadDir, name), svg(category, title, k));
