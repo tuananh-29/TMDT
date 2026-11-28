@@ -80,15 +80,19 @@ const P = [
   ['Áo dài lụa tơ tằm màu xanh ngọc, size S', 'Thời trang', 480000, 1100000, 'Như mới', 95, 'Đà Nẵng', 'Mặc đúng 1 lần dịp Tết, giặt khô sạch sẽ. Vải mát, đường may tỉ mỉ.', 'pending', false, 1]
 ];
 
-// Ghi ảnh SVG vào thư mục uploads và trả về danh sách sản phẩm sẵn sàng insert
+// Dùng ảnh thật .jpg trong uploads; nếu thiếu ảnh nào thì tự sinh SVG thay thế
 exports.buildProducts = (host, uploadDir, sellerId) => {
   fs.mkdirSync(uploadDir, { recursive: true });
   const now = Date.now();
   return P.map(([title, category, price, originalPrice, condition, percentNew, location, description, status, vip, nimg], i) => {
     const images = [];
     for (let k = 0; k < nimg; k++) {
-      const name = `seed-${i + 1}-${k + 1}.svg`;
-      fs.writeFileSync(path.join(uploadDir, name), svg(category, title, k));
+      const base = `seed-${i + 1}-${k + 1}`;
+      let name = `${base}.jpg`;
+      if (!fs.existsSync(path.join(uploadDir, name))) {
+        name = `${base}.svg`;
+        fs.writeFileSync(path.join(uploadDir, name), svg(category, title, k));
+      }
       images.push(`${host}/uploads/${name}`);
     }
     const created = new Date(now - (i * 7 + 1) * 3600e3 * 5);

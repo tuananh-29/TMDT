@@ -1,0 +1,12 @@
+HƯỚNG DẪN (gói cập nhật ảnh cho Chợ Đồ Cũ)
+
+1. Giải nén file zip này.
+2. Mở thư mục vừa giải nén, bấm Ctrl+A rồi Ctrl+C để chọn server/ và HUONG-DAN.txt.
+   Chỉ cần copy thư mục "server".
+3. Dán (Ctrl+V) vào thư mục tuananh-29-tmdt, chọn "Replace the files in the destination"
+   khi Windows hỏi ghi đè seed-data.js.
+4. Nếu DB đã có sản phẩm cũ (đang dùng ảnh .svg), mở Terminal:
+      cd server
+      node update-seed-images.js
+   Nếu DB còn trống thì bỏ qua bước này, chạy npm run dev là tự seed bằng ảnh .jpg.
+5. Kiểm tra: http://localhost:5000/uploads/seed-1-1.jpg
