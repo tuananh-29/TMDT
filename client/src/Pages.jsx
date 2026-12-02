@@ -22,11 +22,19 @@ const Heading = ({ eyebrow, title, sub, action }) => (
 );
 
 /* ===== 1. GIỎ HÀNG & ĐẶT HÀNG ===== */
-export function Cart() {
+export function Cart({ buyId }) {
   const { me, go, toast, run, refreshCart } = useApp();
   const [items, setItems] = useState(null);
   const [f, setF] = useState({ shippingMethod: 'meet', payment: 'cod', recipientName: '', phone: '', address: '' });
-  const load = () => api('/cart').then(x => { setItems(x); refreshCart(); }).catch(e => toast(e.message));
+  // buyId có giá trị = chế độ "Mua ngay": chỉ thanh toán đúng 1 sản phẩm này, bỏ qua giỏ hàng
+  const load = () => (buyId
+    ? api('/products/' + buyId).then(x => {
+        const p = x.product;
+        if (p.status !== 'approved' || (me && me.id === p.seller._id)) { toast('Sản phẩm không khả dụng để mua'); go('p/' + buyId); return; }
+        setItems([p]);
+      })
+    : api('/cart').then(x => { setItems(x); refreshCart(); })
+  ).catch(e => toast(e.message));
   useEffect(() => {
     if (me) { load(); setF(x => ({ ...x, recipientName: me.name || '', phone: me.phone || '', address: me.address || '' })); }
   }, [me]);
@@ -37,8 +45,8 @@ export function Cart() {
 
   return (
     <main className="page-wrap manage-page">
-      <Crumb items={['Mua sắm', 'Giỏ hàng']} />
-      <Heading eyebrow="Sắp có chủ mới" title={`Giỏ hàng (${items ? items.length : 0})`} sub="Hệ thống tự động tách đơn theo từng người bán." />
+      <Crumb items={['Mua sắm', buyId ? 'Mua ngay' : 'Giỏ hàng']} />
+      <Heading eyebrow="Sắp có chủ mới" title={buyId ? 'Mua ngay' : `Giỏ hàng (${items ? items.length : 0})`} sub={buyId ? 'Thanh toán riêng sản phẩm này, không ảnh hưởng giỏ hàng của bạn.' : 'Hệ thống tự động tách đơn theo từng người bán.'} />
       {!items ? <div className="loading-note">Đang tải giỏ hàng…</div>
         : !items.length ? <div className="empty-state"><div className="empty-state-icon"><ShoppingCart size={24} /></div><h2>Giỏ hàng đang trống</h2><p>Hãy chọn vài món đồ bạn yêu thích nhé.</p><button className="button button-green" onClick={() => go('browse')}>Khám phá ngay</button></div>
         : (
@@ -48,7 +56,7 @@ export function Cart() {
                 <div className="cart-item" key={p._id}>
                   <button className="cart-item-img" onClick={() => go('p/' + p._id)}><Thumb p={p} /></button>
                   <div className="cart-item-info"><strong>{p.title}</strong><span className="price">{money(p.price)}</span><small>Người bán: {p.seller?.name || 'Thành viên'}</small></div>
-                  <button className="button button-outline button-sm" onClick={() => run(async () => { await api('/cart/' + p._id, { method: 'DELETE' }); load(); })}><Trash2 size={13} /> Xóa</button>
+                  <button className="button button-outline button-sm" onClick={() => run(async () => { if (buyId) { go('p/' + buyId); return; } await api('/cart/' + p._id, { method: 'DELETE' }); load(); })}><Trash2 size={13} /> {buyId ? 'Hủy' : 'Xóa'}</button>
                 </div>
               ))}
               <div className="form-card" style={{ marginTop: 6 }}>
@@ -73,7 +81,7 @@ export function Cart() {
               <div className="summary-line"><span>Tạm tính ({items.length} món)</span><span>{money(sub)}</span></div>
               <div className="summary-line"><span>Phí giao hàng</span><span>{fee ? money(fee) : 'Miễn phí'}</span></div>
               <div className="summary-total"><span>Tổng cộng</span><strong>{money(sub + fee)}</strong></div>
-              <button className="button button-green button-block" onClick={() => run(async () => { if (f.payment === 'vnpay') { const r = await api('/orders/create_payment_url', { method: 'POST', body: { ...f, language: 'vn', bankCode: '' } }); window.location.href = r.paymentUrl; return; } await api('/orders', { method: 'POST', body: f }); await refreshCart(); toast('Đặt hàng thành công!'); go('orders'); })}>Xác nhận đặt hàng <ArrowRight size={16} /></button>
+              <button className="button button-green button-block" onClick={() => run(async () => { const ids = buyId ? { productIds: [buyId] } : {}; if (f.payment === 'vnpay') { const r = await api('/orders/create_payment_url', { method: 'POST', body: { ...f, ...ids, language: 'vn', bankCode: '' } }); window.location.href = r.paymentUrl; return; } await api('/orders', { method: 'POST', body: { ...f, ...ids } }); await refreshCart(); toast('Đặt hàng thành công!'); go('orders'); })}>Xác nhận đặt hàng <ArrowRight size={16} /></button>
               <p className="detail-safe-note"><ShieldCheck size={13} /> Không thanh toán trước khi kiểm tra hàng.</p>
             </aside>
           </div>

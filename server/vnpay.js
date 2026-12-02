@@ -70,8 +70,12 @@ router.post('/create_payment_url', auth, w(async (req, res) => {
   if (shippingMethod !== 'meet' && !String(address).trim()) bad('Cần nhập địa chỉ nhận hàng');
 
   // Lấy sản phẩm trong giỏ
-  const cart = await M.Cart.findOne({ user: req.user._id });
-  const ids = cart ? cart.items : [];
+  // Mua ngay: client gửi productIds → chỉ đặt các sản phẩm đó, không lấy cả giỏ hàng
+  let ids = Array.isArray(req.body.productIds) ? [...new Set(req.body.productIds.map(String))] : [];
+  if (!ids.length) {
+    const cart = await M.Cart.findOne({ user: req.user._id });
+    ids = cart ? cart.items : [];
+  }
   if (!ids.length) bad('Chưa có sản phẩm để đặt');
 
   // Giữ chỗ sản phẩm (approved -> reserved), lỗi thì nhả lại

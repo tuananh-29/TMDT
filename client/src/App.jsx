@@ -222,12 +222,13 @@ function Detail({ id }) {
 
   const p = d.product, s = p.seller, own = me && me.id === s._id, imgs = p.images || [];
   const sellable = !own && p.status === 'approved';
-  const add = goCart => need() && run(async () => {
+  const add = () => need() && run(async () => {
     await api('/cart/' + id, { method: 'POST' });
     await refreshCart();
     toast('Đã thêm vào giỏ hàng');
-    if (goCart) go('cart');
   });
+  // Mua ngay: thanh toán riêng sản phẩm này, không đụng tới giỏ hàng
+  const buyNow = () => need() && go('buy/' + id);
   const report = () => need() && run(async () => {
     const reason = prompt('Lý do báo cáo tin này (lừa đảo, hàng cấm, sai thông tin…)?');
     if (!reason) return;
@@ -282,8 +283,8 @@ function Detail({ id }) {
             <div><MapPin size={17} /><span><strong>{p.location || 'Toàn quốc'}</strong><small><a target="_blank" rel="noreferrer" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.location || '')}>Xem khu vực trên Google Maps</a></small></span></div>
           </div>
 
-          <button className="button button-green detail-message-button" disabled={!sellable} onClick={() => add(true)}><ShoppingBag size={17} /> Mua ngay</button>
-          <button className="button button-outline detail-offer-button" disabled={!sellable} onClick={() => add(false)}><ShoppingCart size={17} /> Thêm vào giỏ</button>
+          <button className="button button-green detail-message-button" disabled={!sellable} onClick={buyNow}><ShoppingBag size={17} /> Mua ngay</button>
+          <button className="button button-outline detail-offer-button" disabled={!sellable} onClick={add}><ShoppingCart size={17} /> Thêm vào giỏ</button>
           <a className="button button-outline detail-offer-button" href={'tel:' + phone}><Phone size={16} /> {phone ? 'Gọi ' + phone : 'Chưa có số điện thoại'}</a>
           <button className="link-btn" style={{ display: 'block', margin: '14px auto 0' }} onClick={report}><Flag size={11} /> Báo cáo tin này</button>
           <p className="detail-safe-note"><ShieldCheck size={13} /> Không thanh toán trước khi kiểm tra hàng.</p>
@@ -499,6 +500,7 @@ export default function App() {
     : r === 'u' ? <User name={id} />
     : r === 'auth' ? <Auth />
     : r === 'cart' ? <Cart />
+    : r === 'buy' ? <Cart key={id} buyId={id} />
     : r === 'vnpay_return' ? <VnpayReturn />
     : r === 'orders' ? <Mine tab="buy" />
     : r === 'mine' ? <Mine tab={id || 'products'} />
